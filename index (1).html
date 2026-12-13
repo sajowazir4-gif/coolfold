@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قاعدة تبريد PCM قابلة للطي | Foldable PCM Cooling Pad</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6ecee;--ink:#1c2b31;--muted:#56666c;--panel:#ffffffe6;--line:#c9d3d6;--accent:#1f7a8c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#141c20;--ink:#e3eaec;--muted:#9aa9ae;--panel:#1d272ce6;--line:#33434a;--accent:#4fb3c6;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;overflow:hidden}
+#c{position:fixed;left:0;width:100%}
+header{position:fixed;top:0;inset-inline:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 6px;pointer-events:none}
+h1{margin:0;font-size:1.25rem;font-weight:600}
+.en{direction:ltr;unicode-bidi:isolate}
+header .en{display:block;font-size:.95rem;color:var(--muted);text-align:right}
+#dims{margin:6px 0 0;font-size:.8rem;color:var(--muted);line-height:1.5}
+.sheet{position:fixed;bottom:0;inset-inline:0;margin:0 auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+label,select{font:inherit;font-size:.85rem;color:var(--ink)}
+select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:120px}
+button{font:inherit;font-size:.85rem;font-weight:600;border:0;border-radius:10px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tag{position:fixed;left:0;top:0;pointer-events:none;font-size:11px;line-height:1.3;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:nowrap;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+<h1>قاعدة تبريد صامتة قابلة للطي</h1>
+<span class="en">Foldable Silent PCM Laptop Cooling Pad</span>
+<div id="dims"></div>
+</header>
+<div class="sheet">
+<div class="row">
+<label for="ex">الطبقات <span class="en">Layers</span></label>
+<input id="ex" type="range" min="0" max="1" step="0.01" value="0">
+</div>
+<div class="row">
+<button id="fold">اطوِ <span class="en">Fold</span></button>
+<button id="pack">الغلاف <span class="en">Cover</span></button>
+<select id="lsz" aria-label="Laptop size">
+<option value="0">بدون لابتوب / No laptop</option>
+<option value="13.3">13.3"</option>
+<option value="14">14"</option>
+<option value="15.6" selected>15.6"</option>
+<option value="17.3">17.3"</option>
+</select>
+<label><input id="tags" type="checkbox"> الأسماء <span class="en">Labels</span></label>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// units: cm
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene();
+const C=new THREE.PerspectiveCamera(40,1,0.1,500);
+const O=new THREE.OrbitControls(C,cv);O.target.set(0,6,0);O.enableDamping=true;O.autoRotate=true;O.autoRotateSpeed=0.7;
+O.addEventListener('start',()=>O.autoRotate=false);
+S.add(new THREE.HemisphereLight(0xffffff,0x667788,0.9));
+const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(-10,30,20);S.add(dl);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:0.5,roughness:0.4},o));
+const W=12,D=28,GAP=0.4,H=1.31,DOT=0.3,T=H+DOT,layers=[];
+function add(g,geo,mat,x,y,z,i){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.userData={y,i};g.add(m);layers.push(m);return m;}
+function panel(){
+  const g=new THREE.Group(),p={};const al=M(0x9aa3a9);
+  p.foam=add(g,new THREE.BoxGeometry(W,0.4,D),M(0x3d4549,{metalness:0,roughness:0.9}),0,0.2,0,0);
+  p.tray=add(g,new THREE.BoxGeometry(W,0.08,D),al,0,0.44,0,1);
+  [-D/2+0.04,D/2-0.04].forEach(z=>add(g,new THREE.BoxGeometry(W,0.75,0.08),al,0,0.855,z,1));
+  [-W/2+0.04,W/2-0.04].forEach(x=>add(g,new THREE.BoxGeometry(0.08,0.75,D),al,x,0.855,0,1));
+  p.pcm=add(g,new THREE.BoxGeometry(W-0.2,0.66,D-0.2),M(0xdfeef2,{metalness:0,roughness:0.6,transparent:true,opacity:0.85}),0,0.81,0,2);
+  for(let k=0;k<9;k++){const f=add(g,new THREE.BoxGeometry(0.08,0.7,D-0.4),M(0x8c969c),-5.2+k*1.3,0.83,0,3);if(k==8)p.fin=f;}
+  p.top=add(g,new THREE.BoxGeometry(W,0.08,D),M(0xb9c2c8),0,1.27,0,4);
+  const dg=new THREE.CylinderGeometry(0.45,0.45,DOT,20),dm=M(0xf2994a,{metalness:0,roughness:0.8});
+  [-4,0,4].forEach(x=>[-11,-5.5,0,5.5,11].forEach(z=>{p.dot=add(g,dg,dm,x,H+DOT/2,z,5);}));
+  g.userData=p;return g;
+}
+const pad=new THREE.Group();S.add(pad);
+const mid=panel();pad.add(mid);
+const pL=new THREE.Group();pL.position.set(-(W/2+GAP/2),T,0);pad.add(pL);const Lp=panel();Lp.position.set(-(W/2+GAP/2),-T,0);pL.add(Lp);
+const pR=new THREE.Group();pR.position.set(W/2+GAP/2,1.5*T,0);pad.add(pR);const Rp=panel();Rp.position.set(W/2+GAP/2,-1.5*T,0);pR.add(Rp);
+const hm=M(0x2b3a8c,{metalness:0,roughness:1});
+const hinges=[-1,1].map(s=>{const h=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.06,D-1),hm);h.position.set(s*(W/2+GAP/2),H+0.03,0);pad.add(h);return h;});
+// laptop
+const lap=new THREE.Group();S.add(lap);const lm=M(0x5b6670);
+const SIZES={13.3:[30.4,21.2],14:[32.3,22.5],15.6:[35.9,24.2],17.3:[39.6,26.0]};
+function buildLap(s){
+  while(lap.children.length)lap.remove(lap.children[0]);
+  if(!SIZES[s])return;const [w,d]=SIZES[s];
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.8,d),lm);b.position.y=0.9;lap.add(b);
+  const sg=new THREE.Group();sg.position.set(0,1.8,-d/2);sg.rotation.x=-0.3;lap.add(sg);
+  const sc=new THREE.Mesh(new THREE.BoxGeometry(w,d*0.95,0.6),lm);sc.position.y=d*0.475;sg.add(sc);
+  const ds=new THREE.Mesh(new THREE.PlaneGeometry(w-2,d*0.95-2),new THREE.MeshBasicMaterial({color:0x1f7a8c}));ds.position.set(0,d*0.475,0.31);sg.add(ds);
+}
+// envelope-style cover: closed on 3 sides, open at +z end
+const SH=3*T+0.45,SL=29.1,SW=13.3,wt=0.15,fab=M(0x26304a,{metalness:0,roughness:1});
+const sleeve=new THREE.Group();S.add(sleeve);
+[[SW,wt,SL,0,-0.1,0],[SW,wt,SL,0,SH-0.1,0],[wt,SH,SL,-SW/2,SH/2-0.1,0],[wt,SH,SL,SW/2,SH/2-0.1,0],[SW,SH,wt,0,SH/2-0.1,-SL/2]].forEach(([w,h,d,x,y,z])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),fab);m.position.set(x,y,z);sleeve.add(m);});
+const sleeveTag=new THREE.Object3D();sleeveTag.position.set(SW/2,SH/2,SL/2);sleeve.add(sleeveTag);
+function dims(){
+  const s=ls.value,el=document.getElementById('dims');
+  if(packed){el.innerHTML=`الغلاف <span class="en">Cover</span>: ${SW} × ${SL} × ${SH.toFixed(1)} سم/cm`;return;}
+  let t=`القاعدة <span class="en">Pad</span>: ${(3*W+2*GAP).toFixed(1)} × ${D} × ${T.toFixed(1)} سم/cm`;
+  if(SIZES[s])t+=`<br>اللابتوب <span class="en">Laptop ${s}"</span>: ${SIZES[s][0]} × ${SIZES[s][1]} سم/cm`;
+  el.innerHTML=t;
+}
+// labels
+const P=mid.userData;
+const tagDefs=[[P.dot,'نقاط سيليكون','Silicone dots',1],[P.top,'غطاء ألومنيوم','Aluminum plate',0],[P.fin,'زعانف ألومنيوم','Aluminum fins',0],[P.pcm,'مادة PCM','PCM',0],[P.tray,'علبة ألومنيوم','Aluminum tray',0],[P.foam,'فوم عازل','EVA foam',0],[hinges[1],'مفصلة قماش','Fabric hinge',1],[sleeveTag,'غلاف قماش','Fabric cover',2]];
+const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+svg.setAttribute('style','position:fixed;inset:0;width:100%;height:100%;pointer-events:none');document.body.appendChild(svg);
+const tags=tagDefs.map(([obj,a,e,mode])=>{const el=document.createElement('div');el.className='tag';el.innerHTML=`${a}<br><span class="en">${e}</span>`;
+  const ln=document.createElementNS(NS,'line'),dt=document.createElementNS(NS,'circle');
+  ln.setAttribute('stroke','var(--accent)');ln.setAttribute('stroke-width','1');dt.setAttribute('r','3');dt.setAttribute('fill','var(--accent)');
+  svg.appendChild(ln);svg.appendChild(dt);document.body.appendChild(el);return{el,obj,mode,ln,dt};});
+const ex=document.getElementById('ex'),fb=document.getElementById('fold'),pb=document.getElementById('pack'),ls=document.getElementById('lsz'),tg=document.getElementById('tags');
+let fold=0,target=0,want=0,packed=0,pv=0;
+function ui(){fb.innerHTML=want?'افرد <span class="en">Unfold</span>':'اطوِ <span class="en">Fold</span>';pb.innerHTML=packed?'بدون غلاف <span class="en">No cover</span>':'الغلاف <span class="en">Cover</span>';dims();}
+fb.onclick=()=>{want=want?0:1;packed=0;ui();};
+pb.onclick=()=>{packed=packed?0:1;if(packed)want=1;ui();};
+ls.onchange=()=>{buildLap(ls.value);dims();};
+tg.onchange=()=>{if(tg.checked&&!want&&fold<0.02&&+ex.value<0.25)ex.value=0.6;};
+buildLap(ls.value);ui();
+// layout: canvas fills only the free area between header and controls
+const sheetEl=document.querySelector('.sheet'),headEl=document.querySelector('header');
+let top0=0,ch=400;
+function layout(){const hh=headEl.offsetHeight,sh=sheetEl.offsetHeight;top0=hh;ch=Math.max(innerHeight-hh-sh,200);
+  cv.style.top=hh+'px';cv.style.height=ch+'px';R.setSize(innerWidth,ch,false);C.aspect=innerWidth/ch;C.updateProjectionMatrix();}
+const dir=new THREE.Vector3(-32,24,42).normalize();
+function fit(){const d=Math.max(72,82/C.aspect);C.position.copy(O.target).addScaledVector(dir,d);}
+addEventListener('resize',()=>{layout();fit();});
+new ResizeObserver(layout).observe(sheetEl);new ResizeObserver(layout).observe(headEl);
+layout();fit();
+const cl=v=>Math.min(1,Math.max(0,v)),v=new THREE.Vector3();
+(function loop(){
+  requestAnimationFrame(loop);
+  if(want){if(+ex.value>0.001)ex.value=Math.max(0,+ex.value-0.03);else target=1;}else target=0;
+  ex.disabled=!!want||fold>0.02;
+  fold+=(target-fold)*0.06;const e=+ex.value,open=fold<0.02;
+  layers.forEach(m=>m.position.y=m.userData.y+e*1.8*m.userData.i);
+  pL.rotation.z=-Math.PI*cl(fold*2);pR.rotation.z=Math.PI*cl(fold*2-1);
+  hinges.forEach(h=>{h.visible=open;h.position.y=H+0.03+e*1.8*4;});
+  lap.visible=open;lap.position.y=T+e*12;
+  pv+=((packed&&fold>0.95?1:0)-pv)*0.07;
+  sleeve.visible=pv>0.01;sleeve.position.z=-2-(1-pv)*34;
+  O.update();R.render(S,C);
+  const vis=[];
+  tags.forEach(t=>{
+    const show=tg.checked&&(t.mode==2?pv>0.95:open&&(t.mode||e>0.25));
+    t.el.style.display=t.ln.style.display=t.dt.style.display=show?'':'none';if(!show)return;
+    t.obj.getWorldPosition(v);if(t.mode!=2&&t.obj!==hinges[1])v.x+=W/2+0.5;if(t.mode==2)v.x+=0.5;v.z+=t.mode==2?0:D/2;v.project(C);
+    t.ax=(v.x+1)/2*innerWidth;t.ay=top0+(1-v.y)/2*ch;vis.push(t);
+  });
+  // stack labels in a right-hand column so they never overlap
+  vis.sort((p,q)=>p.ay-q.ay);const gap=36,lo=top0+18,hi=top0+ch-18;
+  vis.forEach((t,i)=>{t.ly=Math.max(t.ay,i?vis[i-1].ly+gap:lo);});
+  for(let i=vis.length-1;i>=0;i--){const mx=i<vis.length-1?vis[i+1].ly-gap:hi;if(vis[i].ly>mx)vis[i].ly=mx;}
+  vis.forEach(t=>{
+    const w=t.el.offsetWidth,lx=innerWidth-w-8;
+    t.el.style.transform=`translate(${lx}px,${t.ly}px) translate(0,-50%)`;
+    t.ln.setAttribute('x1',t.ax);t.ln.setAttribute('y1',t.ay);t.ln.setAttribute('x2',lx);t.ln.setAttribute('y2',t.ly);
+    t.dt.setAttribute('cx',t.ax);t.dt.setAttribute('cy',t.ay);
+  });
+})();
+</script>
+</body>
+</html>
